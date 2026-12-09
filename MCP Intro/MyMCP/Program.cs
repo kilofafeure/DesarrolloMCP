@@ -16,6 +16,7 @@ builder.Services
     .WithTools<RegisterTools>()
     .WithTools<FormatterTools>()
     .WithTools<SalesTools>()
-    .WithTools<FileTools>();
+    .WithTools<FileTools>()
+    .WithTools<AsyncTools>();
 
 await builder.Build().RunAsync();
