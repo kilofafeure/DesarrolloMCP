@@ -3,4 +3,9 @@
   <Folder Name="/MCP Intro/MyMCP/">
     <Project Path="MCP Intro/MyMCP/MyMCP.csproj" />
   </Folder>
+  <Folder Name="/MCP Layer/">
+    <Project Path="MCP Layer/McpLayerServer.Application/McpLayerServer.Application.csproj" />
+	  <Project Path="MCP Layer/McpLayerServer.Infraestructure/McpLayerServer.Infraestructure.csproj" />
+    <Project Path="MCP Layer/McpLayerServer.MCP/McpLayerServer.MCP.csproj" />
+  </Folder>
 </Solution>

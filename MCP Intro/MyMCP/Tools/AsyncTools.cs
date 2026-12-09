@@ -1,7 +1,6 @@
 
 using System.ComponentModel;
 using ModelContextProtocol.Server;
-using System.IO;
 
 [McpServerToolType]
 internal class AsyncTools
