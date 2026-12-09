@@ -1,1 +1,6 @@
-<Solution />
+<Solution>
+  <Folder Name="/MCP Intro/" />
+  <Folder Name="/MCP Intro/MyMCP/">
+    <Project Path="MCP Intro/MyMCP/MyMCP.csproj" />
+  </Folder>
+</Solution>

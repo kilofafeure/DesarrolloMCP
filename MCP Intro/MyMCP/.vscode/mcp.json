@@ -1,0 +1,13 @@
+{
+    "servers": {
+        "MyMCP": {
+            "type": "stdio",
+            "command": "dotnet",
+            "args": [
+                "run",
+                "--project",
+                "C:/Desarrollo/MCP/MCP Intro/MyMCP/MyMCP.csproj"
+            ]
+        }
+    }
+}
