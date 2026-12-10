@@ -1,11 +1,13 @@
 # MCP por capas
 
 Este ejemplo implementa un servidor MCP en C# con arquitectura por capas. Expone
-dos herramientas:
+cuatro herramientas:
 
 - `get_beer_list`: devuelve cervezas con nombre, precio y graduación alcohólica.
 - `get_posts`: devuelve posts obtenidos de JSONPlaceholder, con `UserId`, `Id`,
   `Title` y `Body`.
+- `add_product`: guarda un producto con nombre y precio en SQLite.
+- `get_products`: obtiene los productos guardados en SQLite.
 
 La solución separa el transporte MCP, la lógica de aplicación y el acceso a
 datos para que cada responsabilidad tenga su lugar.
@@ -22,23 +24,30 @@ MCP Layer/
 ├── McpLayerServer.Application/
 │   ├── DTO/
 │   │   ├── BeerDTO.cs
-│   │   └── PostDTO.cs
+│   │   ├── PostDTO.cs
+│   │   └── ProductDTO.cs
 │   ├── Interfaces/
 │   │   ├── IGetBeerRepository.cs
-│   │   └── IGetRepository.cs
+│   │   ├── IGetRepository.cs
+│   │   └── ISaveRepository.cs
 │   └── UseCase/
 │       ├── Beer/
 │       │   └── GetBeerUseCase.cs
-│       └── Post/
-│           └── GetPostUseCase.cs
+│       ├── Post/
+│       │   └── GetPostUseCase.cs
+│       └── Product/
+│           ├── AddProductUseCase.cs
+│           └── GetProductUseCase.cs
 ├── McpLayerServer.Infraestructure/
 │   └── Repositories/
 │       ├── GetBeerRepository.cs
-│       └── PostRepository.cs
+│       ├── PostRepository.cs
+│       └── ProductRepository.cs
 └── McpLayerServer.MCP/
     ├── Tools/
     │   ├── BeerTool.cs
-    │   └── PostTool.cs
+    │   ├── PostTool.cs
+    │   └── ProductTool.cs
     ├── Program.cs
     └── McpLayerServer.MCP.csproj
 ```
@@ -46,18 +55,21 @@ MCP Layer/
 ### Responsabilidad de cada proyecto
 
 - **McpLayerServer.Application** contiene los datos que maneja la aplicación
-  (`BeerDTO` y `PostDTO`), el contrato genérico `IGetRepository<T>` para
-  obtener una lista mediante `Get()`, el contrato de cervezas
-  (`IGetBeerRepository`) y los casos de uso `GetBeerUseCase` y `GetPostUseCase`.
+  (`BeerDTO`, `PostDTO` y `ProductDTO`), el contrato genérico
+  `IGetRepository<T>` para
+  obtener una lista mediante `Get()`, el contrato genérico `ISaveRepository<T>`
+  para guardar mediante `Save(T)`, el contrato de cervezas
+  (`IGetBeerRepository`) y los casos de uso de cerveza, posts y productos.
   Esta capa define lo que se necesita, sin depender del transporte MCP ni de
   cómo se almacenan los datos.
 - **McpLayerServer.Infraestructure** implementa los contratos de aplicación en
   `GetBeerRepository` (lista en memoria) y `PostRepository` (solicitud HTTP a
-  JSONPlaceholder).
-- **McpLayerServer.MCP** es el ejecutable y punto de entrada. `BeerTool` y
-  `PostTool` exponen las operaciones como herramientas MCP. `Program.cs`
-  configura el host, la inyección de dependencias, los logs y el transporte
-  `stdio`.
+  JSONPlaceholder). `ProductRepository` implementa lectura y escritura de
+  `ProductDTO` usando `Microsoft.Data.Sqlite`.
+- **McpLayerServer.MCP** es el ejecutable y punto de entrada. `BeerTool`,
+  `PostTool` y `ProductTool` exponen las operaciones como herramientas MCP.
+  `Program.cs` configura el host, la inyección de dependencias, los logs y el
+  transporte `stdio`.
 
 Las referencias entre proyectos van hacia el núcleo de la aplicación:
 
@@ -84,12 +96,26 @@ Copilot Chat
   -> PostRepository
   -> JSONPlaceholder
   -> lista de PostDTO devuelta al cliente
+
+Copilot Chat
+  -> herramientas MCP add_product / get_products (ProductTool)
+  -> AddProductUseCase / GetProductUseCase
+  -> ISaveRepository<ProductDTO> / IGetRepository<ProductDTO>
+  -> ProductRepository
+  -> SQLite (data.db)
 ```
 
 `Program.cs` registra `IGetBeerRepository` con su implementación
 `GetBeerRepository`, registra `GetBeerUseCase` y agrega `BeerTool` al servidor.
 También registra `IGetRepository<PostDTO>` mediante un cliente HTTP tipado con
 `PostRepository`, registra `GetPostUseCase` y agrega `PostTool` al servidor.
+Para productos, registra una única instancia de `ProductRepository` detrás de
+`ISaveRepository<ProductDTO>` y `IGetRepository<ProductDTO>`, además de
+`AddProductUseCase` y `GetProductUseCase`, y agrega `ProductTool`.
+
+`ProductRepository` crea o abre `data.db` en `AppContext.BaseDirectory` y crea
+la tabla `Products` si todavía no existe. El proyecto Infrastructure referencia
+`Microsoft.Data.Sqlite` directamente; no usa Entity Framework Core.
 
 ## Herramientas MCP implementadas
 
@@ -112,6 +138,24 @@ También registra `IGetRepository<PostDTO>` mediante un cliente HTTP tipado con
 El repositorio de posts lanza `InvalidDataException` si el endpoint devuelve
 una respuesta deserializada como `null`. También puede producir una excepción
 de deserialización o HTTP si la respuesta no cumple el formato esperado.
+
+### `add_product`
+
+- Clase: `ProductTool`; caso de uso: `AddProductUseCase`.
+- Recibe el nombre y el precio del producto.
+- Genera el `Guid` del producto, lo guarda en SQLite y devuelve el producto
+  guardado.
+- Incluye descripciones MCP para la herramienta y para cada parámetro.
+
+### `get_products`
+
+- Clase: `ProductTool`; caso de uso: `GetProductUseCase`.
+- Lee y devuelve los productos guardados como `List<ProductDTO>`.
+- Está marcado como de solo lectura y describe al cliente MCP qué información
+  obtiene.
+
+`ProductDTO` contiene `Id` (`Guid`), `Name` (`string`) y `Price` (`decimal`).
+La lectura y escritura usan el mismo archivo `data.db`.
 
 ## Ampliar el MCP por capas
 
@@ -170,7 +214,8 @@ escribas la solicitud directamente en esa terminal. Para detenerlo, pulsa
 4. En Copilot Chat, pide: **"Lista las cervezas disponibles con su precio y
    porcentaje de alcohol"**. Acepta la llamada a `get_beer_list` si se solicita.
    También puedes pedir: **"Dame el listado de posts"** para invocar
-   `get_posts`.
+   `get_posts`, o pedir que agregue un producto indicando nombre y precio y
+   luego que liste los productos para usar `add_product` y `get_products`.
 
 La respuesta actual se obtiene de `GetBeerRepository` y contiene:
 

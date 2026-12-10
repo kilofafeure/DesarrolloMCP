@@ -29,14 +29,15 @@ absolute project path and may need updating on another machine.
   classes in `Program.cs`. Its tools demonstrate operations such as formatting,
   calculations, generated values, asynchronous responses, and reading a text
   file; most are examples rather than integrations with persistent services.
-- `MCP Layer` separates the beer and post server into three projects.
-  Application owns `BeerDTO`,
-  `PostDTO`, `IGetBeerRepository`, `IGetRepository<T>`, `GetBeerUseCase`, and
-  `GetPostUseCase`. Infraestructure implements `GetBeerRepository` (an in-memory
-  beer list) and `PostRepository` (HTTP access to JSONPlaceholder) and references
-  Application. The MCP project is the executable/composition root: it registers
-  the repositories and use cases in DI, and exposes `BeerTool` and `PostTool`
-  over stdio.
+- `MCP Layer` separates the beer, post, and product server into three projects.
+  Application owns `BeerDTO`, `PostDTO`, `ProductDTO`, `IGetBeerRepository`,
+  `IGetRepository<T>`, `ISaveRepository<T>`, and the corresponding use cases.
+  Infraestructure implements `GetBeerRepository` (an in-memory beer list),
+  `PostRepository` (HTTP access to JSONPlaceholder), and `ProductRepository`
+  (SQLite persistence using `Microsoft.Data.Sqlite`) and references Application.
+  The MCP project is the executable/composition root: it registers the
+  repositories and use cases in DI, and exposes `BeerTool`, `PostTool`, and
+  `ProductTool` over stdio.
 
 The layered request path is:
 
@@ -46,6 +47,12 @@ MCP client -> BeerTool -> GetBeerUseCase -> IGetBeerRepository
 
 MCP client -> PostTool -> GetPostUseCase -> IGetRepository<PostDTO>
            -> PostRepository -> JSONPlaceholder -> PostDTO list
+
+MCP client -> ProductTool -> AddProductUseCase -> ISaveRepository<ProductDTO>
+           -> ProductRepository -> SQLite (data.db)
+
+MCP client -> ProductTool -> GetProductUseCase -> IGetRepository<ProductDTO>
+           -> ProductRepository -> SQLite (data.db) -> ProductDTO list
 ```
 
 Keep application rules in the use-case/application layer rather than in MCP
@@ -84,3 +91,16 @@ connects the layers and adapts them to the protocol.
 - The tool metadata for posts is `get_posts`; it should describe and return
   `Title` and `Body` as part of `PostDTO` without inventing, filtering, or
   renaming fields not returned by the repository.
+- Product operations belong to the Product use-case folder:
+  `AddProductUseCase` uses `ISaveRepository<ProductDTO>` and
+  `GetProductUseCase` uses `IGetRepository<ProductDTO>`. Keep MCP-specific
+  parameter and tool descriptions in `ProductTool`.
+- `ProductRepository` implements both repository interfaces and stores
+  `ProductDTO` in a `Products` table in `data.db` under `AppContext.BaseDirectory`.
+  Infrastructure uses `Microsoft.Data.Sqlite` directly, not Entity Framework
+  Core. Keep reads and writes pointed at this same file and table.
+- `ProductTool` exposes `add_product` (name and price inputs; the tool creates
+  the `Guid` ID and returns the saved product) and read-only `get_products`.
+  Register the tool as `.WithTools<ProductTool>()` and register the same
+  `ProductRepository` instance for both `ISaveRepository<ProductDTO>` and
+  `IGetRepository<ProductDTO>`.
