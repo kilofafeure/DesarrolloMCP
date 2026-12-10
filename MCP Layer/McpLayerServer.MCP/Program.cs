@@ -33,6 +33,9 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<BeerTool>()
     .WithTools<PostTool>()
-    .WithTools<ProductTool>();
+    .WithTools<ProductTool>()
+    .WithResources<ScheduleResources>()
+    .WithResources<BeerResources>()
+    ;
 
 await builder.Build().RunAsync();

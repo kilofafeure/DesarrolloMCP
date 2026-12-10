@@ -37,7 +37,8 @@ absolute project path and may need updating on another machine.
   (SQLite persistence using `Microsoft.Data.Sqlite`) and references Application.
   The MCP project is the executable/composition root: it registers the
   repositories and use cases in DI, and exposes `BeerTool`, `PostTool`, and
-  `ProductTool` over stdio.
+  `ProductTool` over stdio. It also exposes `BeerResources` and
+  `ScheduleResources` as MCP resources.
 
 The layered request path is:
 
@@ -53,6 +54,9 @@ MCP client -> ProductTool -> AddProductUseCase -> ISaveRepository<ProductDTO>
 
 MCP client -> ProductTool -> GetProductUseCase -> IGetRepository<ProductDTO>
            -> ProductRepository -> SQLite (data.db) -> ProductDTO list
+
+MCP client -> beer://sales-policies -> BeerResources -> beer-policies.md
+MCP client -> company://schedule -> ScheduleResources -> published schedule
 ```
 
 Keep application rules in the use-case/application layer rather than in MCP
@@ -104,3 +108,16 @@ connects the layers and adapts them to the protocol.
   Register the tool as `.WithTools<ProductTool>()` and register the same
   `ProductRepository` instance for both `ISaveRepository<ProductDTO>` and
   `IGetRepository<ProductDTO>`.
+- Register MCP resources in `Program.cs` with
+  `.WithResources<BeerResources>()` and `.WithResources<ScheduleResources>()`.
+- `BeerResources` publishes the `beer://sales-policies` resource by reading
+  `Assets/beer-policies.md` under `AppContext.BaseDirectory`. Keep that asset
+  copied to the output directory. Its current policies state: sale only to
+  people over 16, maximum 100 beers per person, 10% discount for 12 or more,
+  15% for 24 or more, and returns only for defective products. Consult the
+  resource for these rules rather than inventing or changing them.
+- `ScheduleResources` publishes `company://schedule`: Monday-Friday 9:00-18:00,
+  Saturday 10:00-16:00, Sunday closed. Consult the resource for opening-hours
+  questions; do not infer a timezone not specified by the resource.
+- The beer resources are informational; there is currently no MCP tool for
+  processing beer purchases or sales.

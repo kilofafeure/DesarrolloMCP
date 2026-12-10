@@ -43,4 +43,10 @@
     <ProjectReference Include="..\McpLayerServer.Infraestructure\McpLayerServer.Infraestructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+        <None Update="Assets/beer-policies.md">
+              <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+  </ItemGroup>
+
 </Project>

@@ -9,6 +9,9 @@ cuatro herramientas:
 - `add_product`: guarda un producto con nombre y precio en SQLite.
 - `get_products`: obtiene los productos guardados en SQLite.
 
+También publica dos recursos MCP informativos: `company://schedule` y
+`beer://sales-policies`.
+
 La solución separa el transporte MCP, la lógica de aplicación y el acceso a
 datos para que cada responsabilidad tenga su lugar.
 
@@ -44,6 +47,11 @@ MCP Layer/
 │       ├── PostRepository.cs
 │       └── ProductRepository.cs
 └── McpLayerServer.MCP/
+    ├── Assets/
+    │   └── beer-policies.md
+    ├── Resources/
+    │   ├── BeerResources.cs
+    │   └── ScheduleResources.cs
     ├── Tools/
     │   ├── BeerTool.cs
     │   ├── PostTool.cs
@@ -68,8 +76,9 @@ MCP Layer/
   `ProductDTO` usando `Microsoft.Data.Sqlite`.
 - **McpLayerServer.MCP** es el ejecutable y punto de entrada. `BeerTool`,
   `PostTool` y `ProductTool` exponen las operaciones como herramientas MCP.
-  `Program.cs` configura el host, la inyección de dependencias, los logs y el
-  transporte `stdio`.
+  `BeerResources` y `ScheduleResources` exponen información mediante recursos
+  MCP. `Program.cs` configura el host, la inyección de dependencias, los logs y
+  el transporte `stdio`.
 
 Las referencias entre proyectos van hacia el núcleo de la aplicación:
 
@@ -103,6 +112,9 @@ Copilot Chat
   -> ISaveRepository<ProductDTO> / IGetRepository<ProductDTO>
   -> ProductRepository
   -> SQLite (data.db)
+
+MCP client -> beer://sales-policies -> BeerResources -> Assets/beer-policies.md
+MCP client -> company://schedule -> ScheduleResources -> horario publicado
 ```
 
 `Program.cs` registra `IGetBeerRepository` con su implementación
@@ -112,10 +124,14 @@ También registra `IGetRepository<PostDTO>` mediante un cliente HTTP tipado con
 Para productos, registra una única instancia de `ProductRepository` detrás de
 `ISaveRepository<ProductDTO>` y `IGetRepository<ProductDTO>`, además de
 `AddProductUseCase` y `GetProductUseCase`, y agrega `ProductTool`.
+También registra los recursos con `.WithResources<ScheduleResources>()` y
+`.WithResources<BeerResources>()`.
 
 `ProductRepository` crea o abre `data.db` en `AppContext.BaseDirectory` y crea
 la tabla `Products` si todavía no existe. El proyecto Infrastructure referencia
 `Microsoft.Data.Sqlite` directamente; no usa Entity Framework Core.
+El archivo `Assets/beer-policies.md` se copia al directorio de salida para que
+`BeerResources` pueda leer las políticas usando `AppContext.BaseDirectory`.
 
 ## Herramientas MCP implementadas
 
@@ -156,6 +172,33 @@ de deserialización o HTTP si la respuesta no cumple el formato esperado.
 
 `ProductDTO` contiene `Id` (`Guid`), `Name` (`string`) y `Price` (`decimal`).
 La lectura y escritura usan el mismo archivo `data.db`.
+
+## Recursos MCP
+
+### `beer://sales-policies`
+
+`BeerResources` lee `Assets/beer-policies.md` desde `AppContext.BaseDirectory`.
+El contenido publicado indica:
+
+- Solo se permite la venta a mayores de 16 años.
+- No se permite vender más de 100 cervezas por persona.
+- Las compras de 12 cervezas o más tienen un 10 % de descuento.
+- Las compras de 24 cervezas o más tienen un 15 % de descuento.
+- Solo se aceptan devoluciones por productos defectuosos.
+
+Si el archivo no está disponible, el recurso devuelve el mensaje de que no se
+encontraron las políticas.
+
+### `company://schedule`
+
+`ScheduleResources` publica este horario:
+
+- Lunes a viernes: 9:00-18:00.
+- Sábado: 10:00-16:00.
+- Domingo: cerrado.
+
+Estos recursos proporcionan información; el servidor no tiene una herramienta
+para tramitar compras o ventas de cerveza.
 
 ## Ampliar el MCP por capas
 
