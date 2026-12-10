@@ -1,9 +1,14 @@
-# MCP de cervezas por capas
+# MCP por capas
 
-Este ejemplo implementa un servidor MCP en C# que ofrece la herramienta
-`get_beer_list`. La herramienta devuelve cervezas con su nombre, precio y
-graduación alcohólica. La solución separa el protocolo MCP, la lógica de
-aplicación y el acceso a datos para que cada responsabilidad tenga su lugar.
+Este ejemplo implementa un servidor MCP en C# con arquitectura por capas. Expone
+dos herramientas:
+
+- `get_beer_list`: devuelve cervezas con nombre, precio y graduación alcohólica.
+- `get_posts`: devuelve posts obtenidos de JSONPlaceholder, con `UserId`, `Id`,
+  `Title` y `Body`.
+
+La solución separa el transporte MCP, la lógica de aplicación y el acceso a
+datos para que cada responsabilidad tenga su lugar.
 
 ## Requisitos
 
@@ -16,18 +21,24 @@ aplicación y el acceso a datos para que cada responsabilidad tenga su lugar.
 MCP Layer/
 ├── McpLayerServer.Application/
 │   ├── DTO/
-│   │   └── BeerDTO.cs
+│   │   ├── BeerDTO.cs
+│   │   └── PostDTO.cs
 │   ├── Interfaces/
-│   │   └── IGetBeerRepository.cs
+│   │   ├── IGetBeerRepository.cs
+│   │   └── IGetRepository.cs
 │   └── UseCase/
-│       └── Beer/
-│           └── GetBeerUseCase.cs
+│       ├── Beer/
+│       │   └── GetBeerUseCase.cs
+│       └── Post/
+│           └── GetPostUseCase.cs
 ├── McpLayerServer.Infraestructure/
 │   └── Repositories/
-│       └── GetBeerRepository.cs
+│       ├── GetBeerRepository.cs
+│       └── PostRepository.cs
 └── McpLayerServer.MCP/
     ├── Tools/
-    │   └── BeerTools.cs
+    │   ├── BeerTool.cs
+    │   └── PostTool.cs
     ├── Program.cs
     └── McpLayerServer.MCP.csproj
 ```
@@ -35,15 +46,18 @@ MCP Layer/
 ### Responsabilidad de cada proyecto
 
 - **McpLayerServer.Application** contiene los datos que maneja la aplicación
-  (`BeerDTO`), el contrato para obtener cervezas (`IGetBeerRepository`) y el
-  caso de uso (`GetBeerUseCase`). Esta capa define lo que se necesita, sin
-  depender del transporte MCP ni de cómo se almacenan los datos.
-- **McpLayerServer.Infraestructure** implementa el contrato de aplicación en
-  `GetBeerRepository`. En este ejemplo, la lista está guardada en memoria;
-  no se conecta a una base de datos.
-- **McpLayerServer.MCP** es el ejecutable y punto de entrada. `BeerTools`
-  expone la operación como herramienta MCP; `Program.cs` configura el host,
-  la inyección de dependencias, los logs y el transporte `stdio`.
+  (`BeerDTO` y `PostDTO`), el contrato genérico `IGetRepository<T>` para
+  obtener una lista mediante `Get()`, el contrato de cervezas
+  (`IGetBeerRepository`) y los casos de uso `GetBeerUseCase` y `GetPostUseCase`.
+  Esta capa define lo que se necesita, sin depender del transporte MCP ni de
+  cómo se almacenan los datos.
+- **McpLayerServer.Infraestructure** implementa los contratos de aplicación en
+  `GetBeerRepository` (lista en memoria) y `PostRepository` (solicitud HTTP a
+  JSONPlaceholder).
+- **McpLayerServer.MCP** es el ejecutable y punto de entrada. `BeerTool` y
+  `PostTool` exponen las operaciones como herramientas MCP. `Program.cs`
+  configura el host, la inyección de dependencias, los logs y el transporte
+  `stdio`.
 
 Las referencias entre proyectos van hacia el núcleo de la aplicación:
 
@@ -57,16 +71,47 @@ McpLayerServer.Infraestructure ───> Application
 
 ```text
 Copilot Chat
-  -> herramienta MCP get_beer_list (BeerTools)
+  -> herramienta MCP get_beer_list (BeerTool)
   -> GetBeerUseCase
   -> IGetBeerRepository
   -> GetBeerRepository
   -> lista de BeerDTO devuelta al cliente
+
+Copilot Chat
+  -> herramienta MCP get_posts (PostTool)
+  -> GetPostUseCase
+  -> IGetRepository<PostDTO>
+  -> PostRepository
+  -> JSONPlaceholder
+  -> lista de PostDTO devuelta al cliente
 ```
 
 `Program.cs` registra `IGetBeerRepository` con su implementación
-`GetBeerRepository`, registra `GetBeerUseCase` y agrega `BeerTools` al servidor.
-Así, la herramienta no contiene el acceso a datos: delega en el caso de uso.
+`GetBeerRepository`, registra `GetBeerUseCase` y agrega `BeerTool` al servidor.
+También registra `IGetRepository<PostDTO>` mediante un cliente HTTP tipado con
+`PostRepository`, registra `GetPostUseCase` y agrega `PostTool` al servidor.
+
+## Herramientas MCP implementadas
+
+### `get_beer_list`
+
+- Clase: `BeerTool`.
+- Caso de uso: `GetBeerUseCase`.
+- Fuente: lista en memoria proporcionada por `GetBeerRepository`.
+- Devuelve: `List<BeerDTO>`.
+
+### `get_posts`
+
+- Clase: `PostTool`.
+- Caso de uso: `GetPostUseCase`.
+- Contrato: `IGetRepository<PostDTO>`.
+- Fuente: solicitud HTTP a `https://jsonplaceholder.typicode.com/posts`.
+- Devuelve: `List<PostDTO>`.
+- Se marca como de solo lectura con `[McpServerTool(ReadOnly = true)]`.
+
+El repositorio de posts lanza `InvalidDataException` si el endpoint devuelve
+una respuesta deserializada como `null`. También puede producir una excepción
+de deserialización o HTTP si la respuesta no cumple el formato esperado.
 
 ## Ampliar el MCP por capas
 
@@ -81,7 +126,9 @@ Para agregar otra operación, sigue el flujo de dependencias:
    delega en él.
 4. Registra la implementación del repositorio y el caso de uso en el
    contenedor de dependencias de `Program.cs`. Agrega la clase de herramientas
-   al servidor con `.WithTools<TuHerramienta>()`.
+   al servidor con `.WithTools<TuHerramienta>()`. Si coincide con el nombre
+   real de la clase, este registro debe quedar al nivel del namespace del
+   proyecto MCP.
 5. Si ejecutas desde VS Code, comprueba que el servidor está configurado en
    `.vscode/mcp.json` en la raíz del workspace.
 
@@ -122,6 +169,8 @@ escribas la solicitud directamente en esa terminal. Para detenerlo, pulsa
    su uso.
 4. En Copilot Chat, pide: **"Lista las cervezas disponibles con su precio y
    porcentaje de alcohol"**. Acepta la llamada a `get_beer_list` si se solicita.
+   También puedes pedir: **"Dame el listado de posts"** para invocar
+   `get_posts`.
 
 La respuesta actual se obtiene de `GetBeerRepository` y contiene:
 
@@ -132,6 +181,15 @@ La respuesta actual se obtiene de `GetBeerRepository` y contiene:
 | Stout | 4,50 | 7,0 % |
 | Corona | 2,50 | 3,5 % |
 | Heineken 0.0 | 2,60 | 0,0 % |
+
+`get_posts` obtiene 100 posts de JSONPlaceholder. Cada post contiene:
+
+| Campo | Tipo | Contenido |
+|---|---|---|
+| `UserId` | `int` | Identificador del usuario |
+| `Id` | `int` | Identificador del post |
+| `Title` | `string` | Título del post |
+| `Body` | `string` | Contenido del post |
 
 Si el servidor no aparece en VS Code, comprueba que abriste la raíz correcta,
 que `.vscode/mcp.json` está en esa raíz y que `dotnet build` termina sin

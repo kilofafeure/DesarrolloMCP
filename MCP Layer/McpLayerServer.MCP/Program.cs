@@ -1,6 +1,8 @@
 using McpLayerServer.Infraestructure.Repositories;
+using MCPLayerServer.Application.DTO;
 using MCPLayerServer.Application.Interfaces;
 using MCPLayerServer.Application.UseCase.Beer;
+using MCPLayerServer.Application.UseCase.Post;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -10,6 +12,9 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddSingleton<IGetBeerRepository, GetBeerRepository>();
 builder.Services.AddSingleton<GetBeerUseCase>();
 
+builder.Services.AddHttpClient<IGetRepository<PostDTO>, PostRepository>();
+builder.Services.AddTransient<GetPostUseCase>();
+
 // Configure all logs to go to stderr (stdout is used for the MCP protocol messages).
 builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
@@ -17,6 +22,7 @@ builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()
-    .WithTools<BeerTools>();
+    .WithTools<BeerTool>()
+    .WithTools<PostTool>();
 
 await builder.Build().RunAsync();

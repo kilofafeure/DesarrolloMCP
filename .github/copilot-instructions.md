@@ -29,17 +29,23 @@ absolute project path and may need updating on another machine.
   classes in `Program.cs`. Its tools demonstrate operations such as formatting,
   calculations, generated values, asynchronous responses, and reading a text
   file; most are examples rather than integrations with persistent services.
-- `MCP Layer` separates the beer server into three projects. Application owns
-  `BeerDTO`, `IGetBeerRepository`, and `GetBeerUseCase`. Infraestructure
-  implements the repository (currently an in-memory beer list) and references
+- `MCP Layer` separates the beer and post server into three projects.
+  Application owns `BeerDTO`,
+  `PostDTO`, `IGetBeerRepository`, `IGetRepository<T>`, `GetBeerUseCase`, and
+  `GetPostUseCase`. Infraestructure implements `GetBeerRepository` (an in-memory
+  beer list) and `PostRepository` (HTTP access to JSONPlaceholder) and references
   Application. The MCP project is the executable/composition root: it registers
-  the repository and use case in DI, and exposes `BeerTools` over stdio.
+  the repositories and use cases in DI, and exposes `BeerTool` and `PostTool`
+  over stdio.
 
 The layered request path is:
 
 ```text
-MCP client -> BeerTools -> GetBeerUseCase -> IGetBeerRepository
+MCP client -> BeerTool -> GetBeerUseCase -> IGetBeerRepository
            -> GetBeerRepository -> BeerDTO list
+
+MCP client -> PostTool -> GetPostUseCase -> IGetRepository<PostDTO>
+           -> PostRepository -> JSONPlaceholder -> PostDTO list
 ```
 
 Keep application rules in the use-case/application layer rather than in MCP
@@ -64,3 +70,17 @@ connects the layers and adapts them to the protocol.
   when adding related code.
 - The project directories contain spaces, so quote their paths in shell
   commands and MCP configuration.
+- The layered post flow uses `IGetRepository<T>` with `PostDTO`,
+  `GetPostUseCase`, `PostRepository`, and `PostTool`. HTTP access belongs in
+  Infrastructure, application delegation belongs in `GetPostUseCase`, and MCP
+  adaptation belongs in `PostTool`.
+- `PostRepository` currently reads
+  `https://jsonplaceholder.typicode.com/posts` and synchronously unwraps
+  `GetFromJsonAsync` at the repository boundary. Keep an empty-response guard
+  rather than returning an invalid success-shaped result.
+- Register concrete tools in `Program.cs` using their exact class names:
+  `BeerTool` and `PostTool`. A mismatch between the class name and
+  `.WithTools<TTool>()` prevents the MCP executable from building.
+- The tool metadata for posts is `get_posts`; it should describe and return
+  `Title` and `Body` as part of `PostDTO` without inventing, filtering, or
+  renaming fields not returned by the repository.

@@ -4,7 +4,7 @@ using MCPLayerServer.Application.UseCase.Beer;
 using ModelContextProtocol.Server;
 
 [McpServerToolType]
-internal class BeerTools(GetBeerUseCase getBeerUseCase)
+internal class BeerTool(GetBeerUseCase getBeerUseCase)
 {
     [McpServerTool]
     [Description(
