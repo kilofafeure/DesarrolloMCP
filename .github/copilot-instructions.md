@@ -2,24 +2,36 @@
 
 ## Build and run
 
-The solution targets .NET 11. Build all projects from the repository root with:
+The projects target .NET 11. Build the projects included in `MCP.slnx` from the
+repository root with:
 
 ```powershell
 dotnet build MCP.slnx
 ```
 
-Run either MCP server from the repository root:
+Run either stdio MCP server from the repository root:
 
 ```powershell
 dotnet run --project "MCP Intro/MyMCP/MyMCP.csproj"
 dotnet run --project "MCP Layer/McpLayerServer.MCP/McpLayerServer.MCP.csproj"
 ```
 
-Both servers use `stdio`; a running process waiting for a client is expected.
-When changing MCP logging, keep logs on stderr so stdout remains available for
-the protocol. The root `.vscode/mcp.json` currently starts the layered beer
-server. The introductory project's nested `.vscode/mcp.json` contains an
-absolute project path and may need updating on another machine.
+These two servers use `stdio`; a running process waiting for a client is
+expected. `MCP Layer HTTP` is a separate copy of the layered server using
+Streamable HTTP at `http://localhost:5000/mcp`. Its projects are included in
+`MCP.slnx` and are built by `dotnet build MCP.slnx`. To run the HTTP server:
+
+```powershell
+dotnet build "MCP Layer HTTP/McpLayerServer.MCP/McpLayerServer.MCP.csproj"
+dotnet run --project "MCP Layer HTTP/McpLayerServer.MCP/McpLayerServer.MCP.csproj"
+```
+
+Keep logs on stderr when changing MCP logging. This is required to keep stdout
+available for the protocol on stdio servers; it is also the configured logging
+behavior in the HTTP server. The root `.vscode/mcp.json` starts the original
+layered stdio server. The HTTP copy has its own client configuration at
+`MCP Layer HTTP/McpLayerServer.MCP/.vscode/mcp.json` and an `opencode.json` at
+its root.
 
 ## Architecture
 
@@ -39,6 +51,10 @@ absolute project path and may need updating on another machine.
   repositories and use cases in DI, and exposes `BeerTool`, `PostTool`, and
   `ProductTool` over stdio. It also exposes `BeerResources` and
   `ScheduleResources` as MCP resources.
+- `MCP Layer HTTP` is a separate copy of the layered example. Its MCP project
+  uses `Microsoft.NET.Sdk.Web` and `ModelContextProtocol.AspNetCore`, exposes
+  the same tools, resources, and prompts over Streamable HTTP at
+  `http://localhost:5000/mcp`, and is included in `MCP.slnx`.
 
 The layered request path is:
 
@@ -71,9 +87,12 @@ connects the layers and adapts them to the protocol.
 - Register each tool class explicitly with `.WithTools<ToolClass>()` in the
   relevant `Program.cs`. Register constructor dependencies in the same host's
   service collection before building it.
-- The server host uses `Host.CreateApplicationBuilder(args)`,
-  `AddMcpServer()`, and `WithStdioServerTransport()`. Preserve this stdio
-  transport for the checked-in MCP configurations.
+- The introductory and original layered server hosts use
+  `Host.CreateApplicationBuilder(args)`, `AddMcpServer()`, and
+  `WithStdioServerTransport()`. Preserve stdio for their checked-in MCP
+  configurations. The `MCP Layer HTTP` copy instead uses
+  `WebApplication.CreateBuilder(args)`, `WithHttpTransport()`, maps the
+  endpoint with `app.MapMcp("/mcp")`, and listens on `http://localhost:5000`.
 - Keep project references pointing inward: Infrastructure references
   Application; the MCP executable references both. Existing project and
   namespace spellings differ (`McpLayerServer` in project names and

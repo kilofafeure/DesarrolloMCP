@@ -8,4 +8,9 @@
 	  <Project Path="MCP Layer/McpLayerServer.Infraestructure/McpLayerServer.Infraestructure.csproj" />
     <Project Path="MCP Layer/McpLayerServer.MCP/McpLayerServer.MCP.csproj" />
   </Folder>
+    <Folder Name="/MCP Layer HTTP/">
+    <Project Path="MCP Layer HTTP/McpLayerServer.Application/McpLayerServer.Application.csproj" />
+	  <Project Path="MCP Layer HTTP/McpLayerServer.Infraestructure/McpLayerServer.Infraestructure.csproj" />
+    <Project Path="MCP Layer HTTP/McpLayerServer.MCP/McpLayerServer.MCP.csproj" />
+  </Folder>
 </Solution>

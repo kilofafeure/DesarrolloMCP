@@ -1,8 +1,8 @@
 # Desarrollo MCP
 
 Repositorio de ejemplos de servidores **Model Context Protocol (MCP)** en C#
-con .NET 11. Ambos servidores usan transporte `stdio` y se pueden ejecutar
-localmente con un cliente MCP, como GitHub Copilot Chat en VS Code.
+con .NET 11. Los ejemplos incluyen servidores con transporte `stdio` y una
+variante por capas con transporte HTTP Streamable.
 
 ## Proyectos
 
@@ -28,11 +28,29 @@ Cliente MCP -> BeerTools -> GetBeerUseCase -> IGetBeerRepository
 Consulta el README de cada proyecto para instrucciones específicas, estructura
 detallada y ejemplos de uso.
 
+### MCP por capas con HTTP
+
+[`MCP Layer HTTP`](MCP%20Layer%20HTTP/README.md) es una copia independiente
+del servidor por capas, configurada para HTTP Streamable en
+`http://localhost:5000/mcp`. Conserva las herramientas, recursos y prompts de
+la versión stdio y añade configuración para VS Code y OpenCode. Sus proyectos
+están incluidos en `MCP.slnx`, así que `dotnet build MCP.slnx` también compila
+esta variante. Para iniciarla:
+
+```powershell
+dotnet build "MCP Layer HTTP\McpLayerServer.MCP\McpLayerServer.MCP.csproj"
+dotnet run --project "MCP Layer HTTP\McpLayerServer.MCP\McpLayerServer.MCP.csproj"
+```
+
+Es posible ejecutar la variante HTTP y los ejemplos stdio de forma
+independiente; cada uno utiliza su propio transporte y configuración de
+cliente.
+
 ## Requisitos
 
 - .NET SDK 11.
 - VS Code con GitHub Copilot Chat, u otro cliente compatible con MCP sobre
-  `stdio`, para invocar las herramientas.
+  `stdio` o HTTP Streamable, según el servidor que quieras probar.
 
 ## Compilar
 
@@ -55,11 +73,16 @@ El servidor permanece ejecutándose a la espera de un cliente. Esto es lo
 esperado en un servidor `stdio`: no escribas la petición MCP directamente en la
 terminal.
 
+Para el servidor HTTP por capas, usa los comandos y la configuración de
+[`MCP Layer HTTP/README.md`](MCP%20Layer%20HTTP/README.md). El servidor escucha
+en `http://localhost:5000/mcp`; la respuesta de inicio MCP puede probarse
+enviando una solicitud `initialize` a ese endpoint.
+
 ## Probar en VS Code
 
 Abre la raíz del repositorio en VS Code. La configuración
-`.vscode/mcp.json` de la raíz inicia `McpLayerServer.MCP`. Inicia el servidor
-desde la vista **MCP Servers** y, en Copilot Chat, pide:
+`.vscode/mcp.json` de la raíz inicia el servidor stdio `MCP Layer`. Inicia el
+servidor desde la vista **MCP Servers** y, en Copilot Chat, pide:
 
 > Lista las cervezas disponibles con su precio y porcentaje de alcohol.
 
@@ -68,3 +91,8 @@ probar las herramientas introductorias, sigue los pasos y ejemplos de
 [`MCP Intro/MyMCP/README.md`](MCP%20Intro/MyMCP/README.md). Su configuración MCP
 local contiene una ruta absoluta que puede requerir ajustes si el repositorio
 está en otra ubicación.
+
+Para conectar con la variante HTTP, inicia ese servidor y abre en VS Code la
+carpeta `MCP Layer HTTP/McpLayerServer.MCP`, que contiene su propio
+`.vscode/mcp.json`. Esa configuración conecta con `http://localhost:5000/mcp`;
+no sustituye la configuración stdio de la raíz del repositorio.

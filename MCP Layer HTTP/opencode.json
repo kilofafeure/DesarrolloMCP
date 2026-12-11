@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "mi-servidor": {
+      "type": "remote",
+      "url": "http://localhost:5000/mcp",
+      "enabled": true
+    }
+  }
+}
