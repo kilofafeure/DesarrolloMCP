@@ -36,6 +36,6 @@ builder.Services
     .WithTools<ProductTool>()
     .WithResources<ScheduleResources>()
     .WithResources<BeerResources>()
-    ;
+    .WithPrompts<BeerPrompts>();
 
 await builder.Build().RunAsync();
