@@ -116,6 +116,15 @@ connects the layers and adapts them to the protocol.
   people over 16, maximum 100 beers per person, 10% discount for 12 or more,
   15% for 24 or more, and returns only for defective products. Consult the
   resource for these rules rather than inventing or changing them.
+- `BeerPrompts.ValidateSale` exposes the `validate_sale` prompt and reads the
+  current policies through `BeerResources.GetSalesPolicies()`. Validate the sale
+  using only that resource; do not add hidden restrictions or infer omitted
+  buyer or quantity information.
+- For a sale value of `2000` representing 2000 beers, report it as invalid
+  because it exceeds 100 beers per person. It would fall under the 15% quantity
+  tier mathematically, but no discount applies to an invalid sale. If `2000`
+  might be an amount rather than quantity, state that the number of beers is
+  required before the limit and discount can be determined.
 - `ScheduleResources` publishes `company://schedule`: Monday-Friday 9:00-18:00,
   Saturday 10:00-16:00, Sunday closed. Consult the resource for opening-hours
   questions; do not infer a timezone not specified by the resource.

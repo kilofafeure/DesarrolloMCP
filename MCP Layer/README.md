@@ -10,7 +10,8 @@ cuatro herramientas:
 - `get_products`: obtiene los productos guardados en SQLite.
 
 También publica dos recursos MCP informativos: `company://schedule` y
-`beer://sales-policies`.
+`beer://sales-policies`, además de prompts MCP para recomendaciones,
+descripciones de cervezas y validación de ventas.
 
 La solución separa el transporte MCP, la lógica de aplicación y el acceso a
 datos para que cada responsabilidad tenga su lugar.
@@ -116,6 +117,26 @@ Copilot Chat
 MCP client -> beer://sales-policies -> BeerResources -> Assets/beer-policies.md
 MCP client -> company://schedule -> ScheduleResources -> horario publicado
 ```
+
+## Prompts MCP
+
+- `recommend_sales`: genera recomendaciones prácticas para aumentar las ventas
+  de cervezas.
+- `beer_description`: genera una descripción comercial a partir del nombre,
+  tipo y características de una cerveza.
+- `validate_sale`: valida una descripción de venta usando exclusivamente las
+  políticas publicadas en `beer://sales-policies`.
+
+Por ejemplo, si `sale` es `2000` y representa 2000 cervezas:
+
+- La venta no es válida porque supera el máximo de 100 cervezas por persona.
+- Por cantidad, 2000 cervezas supera el umbral de 24 y correspondería a un
+  15 % de descuento, pero ese descuento no se aplica a una venta inválida.
+- La edad del comprador no se puede verificar si no se indica.
+
+El prompt no debe interpretar `2000` como importe o cantidad sin contexto. Si
+el valor es el importe, debe indicar que falta el número de cervezas vendidas
+para evaluar el límite y el descuento.
 
 `Program.cs` registra `IGetBeerRepository` con su implementación
 `GetBeerRepository`, registra `GetBeerUseCase` y agrega `BeerTool` al servidor.
